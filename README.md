@@ -6,7 +6,7 @@ speech recognizer. It runs inside your agent process, on the CPU.
 
 - **No speech-to-text API**: no key, no per-minute fee, and audio stays on your
   server.
-- **Small**: about 35 MB to download per model, about 120 MB of memory, no GPU.
+- **Small**: about 35 MB to download per model, about 200 MB of memory, no GPU.
 - **70+ languages**, one per stream.
 - **Made for live calls**: live text, final text, word times, key terms, and
   TinyASR's own end-of-turn detection.
@@ -103,7 +103,8 @@ python benchmarks/concurrency.py speech.wav --streams 1 4 8
 - One language per stream. It does not detect the language or follow a caller who
   switches.
 - No speaker labels and no confidence scores.
-- Each LiveKit job runs in its own process and holds its own copy of the model.
+- Each LiveKit job runs in its own process, so each call holds its own copy of the
+  model: plan for about 200 MB per call.
 
 ## Development
 
