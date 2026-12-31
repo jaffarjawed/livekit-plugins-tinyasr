@@ -91,7 +91,7 @@ class Model:
     def transcribe(
         self, pcm: np.ndarray, *, language: str, beam: int, keyterms: list[str]
     ) -> list[dict[str, Any]]:
-        """Transcribe a whole recording (16 kHz mono float32) with full context."""
+        """The words of a whole recording (16 kHz mono float32), heard with full context."""
         error = ctypes.create_string_buffer(_ERROR_SIZE)
         file = _lib.tinyasr_file_new(self._ptr, language.encode(), beam, error, _ERROR_SIZE)
         if not file:
@@ -100,10 +100,10 @@ class Model:
             _lib.tinyasr_file_set_context(file, _context(keyterms), None, None, 0.0)
             _lib.tinyasr_file_push(file, _samples(pcm), len(pcm))
             _lib.tinyasr_file_finish(file)
-            pieces: list[dict[str, Any]] = []
+            words: list[dict[str, Any]] = []
             while (piece := _lib.tinyasr_file_next(file)) is not None:
-                pieces.extend(json.loads(piece))
-            return pieces
+                words.extend(json.loads(piece))
+            return words
         finally:
             _lib.tinyasr_file_free(file)
 

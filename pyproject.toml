@@ -62,6 +62,7 @@ include = [
     "/livekit",
     "/native",
     "/tests",
+    "/benchmarks",
     "/examples",
     "/hatch_build.py",
     "/README.md",

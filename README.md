@@ -4,8 +4,8 @@ Streaming speech-to-text for [LiveKit Agents](https://github.com/livekit/agents)
 with [TinyASR](https://github.com/dkaraush/tinyasr), Telegram's open-source
 speech recognizer. It runs inside your agent process, on the CPU.
 
-- **No speech-to-text API**: no key, no per-minute fee, and audio stays on your
-  server.
+- **No speech-to-text API**: no key, no per-minute fee, and the plugin sends no
+  audio anywhere.
 - **Small**: about 35 MB to download per model, about 200 MB of memory, no GPU.
 - **70+ languages**, one per stream.
 - **Made for live calls**: live text, final text, word times and key terms, with
@@ -63,16 +63,24 @@ Choose the setting by language:
 | Language | Setting | How a turn ends |
 | --- | --- | --- |
 | English, Spanish, Italian, Portuguese, Russian, Ukrainian | `turn_handling={"turn_detection": "stt"}` | TinyASR judges from the audio whether the caller has finished. |
-| All others | leave `turn_handling` out | LiveKit detects the pause, and the plugin finishes its text at once. |
+| All others | `turn_handling={"turn_detection": inference.TurnDetector(version="v1-mini")}` | LiveKit's local detector ends the turn, and the plugin finishes its text at once. |
+
+`inference` is imported from `livekit.agents`.
 
 - **English and Spanish with `"stt"`**: final text came about 0.7 s after the last
   word. When TinyASR expects the caller to go on, it waits for 3 s of silence, which
   happened in 1 of 48 recordings.
 - **Other languages with `"stt"`**: their models cannot judge the end of a turn and
   always wait for 1.6 s of silence. In Hindi, final text came after about 2 s.
-- **LiveKit's detection**: in Hindi, turns ended 0.4 to 1.1 s after the caller
+- **LiveKit's local detector**: in Hindi, turns ended 0.4 to 1.1 s after the caller
   stopped, but 2 of 6 long sentences were split at a pause. A higher `min_delay` in
-  LiveKit's endpointing options trades speed for fewer splits.
+  LiveKit's endpointing options trades speed for fewer splits. LiveKit has
+  tuned it for 14 languages, among them Hindi, Arabic, French, German, Japanese and
+  Chinese. Test it before you rely on it in another one.
+- **Keeping audio on your server**: with `python agent.py dev`, and for agents hosted
+  on LiveKit Cloud, LiveKit's own defaults send the caller's audio to LiveKit
+  Inference to detect turns and interruptions. The settings above keep turn detection
+  local. For interruptions, add `"interruption": {"mode": "vad"}` to `turn_handling`.
 
 ### Models in a Docker image
 

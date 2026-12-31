@@ -170,6 +170,17 @@ async def test_phone_audio_is_resampled(sessions: list[Any]) -> None:
     assert sessions[0].samples == pytest.approx(16_000, abs=200)
 
 
+async def test_recording_in_a_script_without_spaces(monkeypatch: pytest.MonkeyPatch) -> None:
+    class Recording(FakeModel):
+        def transcribe(self, pcm: np.ndarray, **options: Any) -> list[dict[str, Any]]:
+            return [word("你", 0.1, 0.2), word("好", 0.2, 0.3) | {"join": True}]
+
+    monkeypatch.setattr(models, "load", lambda language: Recording())
+    event = await tinyasr.STT(language="zh").recognize([frame()])
+    heard = event.alternatives[0]
+    assert (heard.text, heard.start_time, heard.end_time) == ("你好", 0.1, 0.3)
+
+
 async def test_failed_download_is_a_connection_error(monkeypatch: pytest.MonkeyPatch) -> None:
     def offline(language: str) -> None:
         raise LocalEntryNotFoundError("offline")

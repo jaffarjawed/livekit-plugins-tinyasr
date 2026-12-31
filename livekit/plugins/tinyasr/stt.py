@@ -123,7 +123,7 @@ class STT(stt.STT):
             pcm = _to_pcm([*resampler.push(frame), *resampler.flush()])
         else:
             pcm = _to_pcm([frame])
-        pieces = await asyncio.to_thread(
+        words = await asyncio.to_thread(
             model.transcribe,
             pcm,
             language=code,
@@ -136,9 +136,9 @@ class STT(stt.STT):
             alternatives=[
                 stt.SpeechData(
                     language=LanguageCode(requested),
-                    text=" ".join(p["text"].strip() for p in pieces if p["text"].strip()),
-                    start_time=pieces[0]["start"] if pieces else 0.0,
-                    end_time=pieces[-1]["end"] if pieces else 0.0,
+                    text=_join(words),
+                    start_time=words[0]["start"] if words else 0.0,
+                    end_time=words[-1]["end"] if words else 0.0,
                 )
             ],
         )

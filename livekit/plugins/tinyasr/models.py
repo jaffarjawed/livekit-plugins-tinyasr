@@ -79,10 +79,19 @@ _loaded: dict[str, _native.Model] = {}
 _load_lock = threading.Lock()
 
 
+def _prefixes(language: str) -> list[str]:
+    """``zh_Hant_TW`` as ``zh-hant-tw``, ``zh-hant`` and ``zh``: the most exact first."""
+    parts = language.lower().replace("_", "-").split("-")
+    return ["-".join(parts[:n]) for n in range(len(parts), 0, -1)]
+
+
+def _own_name(language: str) -> str:
+    return next((_ALIASES[p] for p in _prefixes(language) if p in _ALIASES), language)
+
+
 def model_for(language: str) -> str:
     """Name of the model file for a language code such as ``en``, ``en-US`` or ``zh-Hant``."""
-    code = _ALIASES.get(language.lower(), language)
-    base = code.replace("_", "-").split("-")[0].lower()
+    base = _prefixes(_own_name(language))[-1]
     if base not in LANGUAGE_MODELS:
         raise ValueError(
             f"TinyASR has no model for language {language!r}. It takes one language per "
@@ -93,10 +102,9 @@ def model_for(language: str) -> str:
 
 def language_in(model: _native.Model, language: str) -> str:
     """The model's own code for a language: its exact variant if it has one, else the base."""
-    code = _ALIASES.get(language.lower(), language)
-    if code.lower() in (known.lower() for known in model.languages):
-        return code
-    return code.replace("_", "-").split("-")[0]
+    known = {_prefixes(code)[0]: code for code in model.languages}
+    prefixes = _prefixes(_own_name(language))
+    return next((known[p] for p in prefixes if p in known), prefixes[-1])
 
 
 def _fetch(filename: str) -> Path:
