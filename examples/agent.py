@@ -28,7 +28,8 @@ async def entrypoint(ctx: JobContext) -> None:
         stt=tinyasr.STT(language=LANGUAGE, keyterms=["Botcadence"]),
         llm="openai/gpt-4o-mini",
         tts="cartesia/sonic-2",
-        # TinyASR decides when the caller has finished.
+        # TinyASR decides when the caller has finished. Only for English, Spanish, Italian,
+        # Portuguese, Russian and Ukrainian: leave this out for other languages.
         turn_handling={"turn_detection": "stt"},
     )
     await session.start(agent=Agent(instructions="You are a helpful assistant."), room=ctx.room)

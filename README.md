@@ -8,8 +8,8 @@ speech recognizer. It runs inside your agent process, on the CPU.
   server.
 - **Small**: about 35 MB to download per model, about 200 MB of memory, no GPU.
 - **70+ languages**, one per stream.
-- **Made for live calls**: live text, final text, word times, key terms, and
-  TinyASR's own end-of-turn detection.
+- **Made for live calls**: live text, final text, word times and key terms, with
+  end-of-turn detection from the audio in six languages.
 
 This is an independent, community-maintained package. It is not affiliated with
 or endorsed by LiveKit, Inc. or Telegram.
@@ -39,7 +39,7 @@ server = AgentServer(setup_fnc=setup)
 
 session = AgentSession(
     stt=tinyasr.STT(language="en", keyterms=["Botcadence"]),
-    turn_handling={"turn_detection": "stt"},
+    turn_handling={"turn_detection": "stt"},  # not for every language, see below
     # llm=..., tts=...
 )
 ```
@@ -58,12 +58,21 @@ is a complete agent.
 
 ### Turn detection
 
-With `"turn_detection": "stt"`, TinyASR judges from the audio whether the caller
-has finished. It keeps sentences with a short pause in one piece. When it expects
-the caller to go on, it waits for 3 seconds of silence.
+Choose the setting by language:
 
-With LiveKit's other modes the plugin finishes its text as soon as LiveKit asks
-for it. That avoids the 3-second wait but can split a sentence at a pause.
+| Language | Setting | How a turn ends |
+| --- | --- | --- |
+| English, Spanish, Italian, Portuguese, Russian, Ukrainian | `turn_handling={"turn_detection": "stt"}` | TinyASR judges from the audio whether the caller has finished. |
+| All others | leave `turn_handling` out | LiveKit detects the pause, and the plugin finishes its text at once. |
+
+- **English and Spanish with `"stt"`**: final text came about 0.7 s after the last
+  word. When TinyASR expects the caller to go on, it waits for 3 s of silence, which
+  happened in 1 of 48 recordings.
+- **Other languages with `"stt"`**: their models cannot judge the end of a turn and
+  always wait for 1.6 s of silence. In Hindi, final text came after about 2 s.
+- **LiveKit's detection**: in Hindi, turns ended 0.4 to 1.1 s after the caller
+  stopped, but 2 of 6 long sentences were split at a pause. A higher `min_delay` in
+  LiveKit's endpointing options trades speed for fewer splits.
 
 ### Models in a Docker image
 
