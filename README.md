@@ -91,8 +91,16 @@ streaming services had about 3 to 4% of words wrong in English. If accuracy matt
 more to you than cost or privacy, compare before you choose. TinyASR publishes
 [a larger benchmark](https://dkaraush.github.io/tinyasr/benchmark.html).
 
-**Capacity.** On an Apple M1 Pro, one stream of continuous speech uses about a fifth
-of a core. Measure your own server with a recording of your own:
+**Capacity.** It depends on the processor. Measured with every stream speaking all
+the time, on servers with 4 virtual cores:
+
+| Processor | Cores per stream | Final text after the last word, 4 streams | 12 streams |
+| --- | ---: | ---: | ---: |
+| AMD EPYC 9V45 | 0.13 | 0.65 s | 0.87 s |
+| Arm Neoverse-V3 | 0.20 | 0.71 s | 0.96 s |
+| AMD EPYC 7763 (older) | 0.32 | 0.84 s | 2.41 s, overloaded |
+
+Measure your own server with a recording of your own:
 
 ```bash
 python benchmarks/concurrency.py speech.wav --streams 1 4 8
