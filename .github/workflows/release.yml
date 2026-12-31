@@ -1,0 +1,98 @@
+name: Test, build and publish
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  wheels:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: linux-x86_64, os: ubuntu-24.04 }
+          - { name: linux-aarch64, os: ubuntu-24.04-arm }
+          - { name: macos-arm64, os: macos-15 }
+          - { name: windows-x86_64, os: windows-2025 }
+    name: wheel ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pypa/cibuildwheel@v4.4.0
+        env:
+          # The wheel does not depend on the Python version, so one build is enough.
+          CIBW_BUILD: "cp312-*"
+          CIBW_SKIP: "*-musllinux_* *-win32 *_i686"
+          CIBW_ARCHS: native
+          CIBW_BEFORE_ALL_LINUX: curl -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal
+          CIBW_ENVIRONMENT_LINUX: PATH="$HOME/.cargo/bin:$PATH"
+          CIBW_ENVIRONMENT_MACOS: MACOSX_DEPLOYMENT_TARGET=11.0
+          CIBW_TEST_EXTRAS: dev
+          CIBW_TEST_SOURCES: tests pyproject.toml
+          CIBW_TEST_COMMAND: python -m pytest -q
+      - uses: actions/upload-artifact@v7
+        with:
+          name: dist-${{ matrix.name }}
+          path: wheelhouse/*.whl
+
+  sdist:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with: { python-version: "3.12" }
+      - run: python -m pip install build twine
+      - run: python -m build --sdist
+      - run: python -m twine check --strict dist/*
+      - run: python -m pip install dist/*.tar.gz && cd / && python -c "import livekit.plugins.tinyasr"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: dist-sdist
+          path: dist/*
+
+  # The published wheel, not the source tree, on the oldest and newest supported setups.
+  installed-wheel:
+    needs: wheels
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { python: "3.10", agents: "livekit-agents==1.8.10", os: ubuntu-24.04, wheel: linux-x86_64 }
+          - { python: "3.13", agents: "livekit-agents", os: ubuntu-24.04, wheel: linux-x86_64 }
+          - { python: "3.13", agents: "livekit-agents", os: ubuntu-24.04-arm, wheel: linux-aarch64 }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with: { python-version: "${{ matrix.python }}" }
+      - uses: actions/download-artifact@v8
+        with: { name: "dist-${{ matrix.wheel }}", path: dist }
+      - run: python -m pip install dist/*.whl "${{ matrix.agents }}" "pytest>=8" "pytest-asyncio>=1.0,<2"
+      - run: mkdir /tmp/t && cp -r tests benchmarks pyproject.toml /tmp/t/
+      - run: python -m pytest -q
+        working-directory: /tmp/t
+      - run: lscpu | grep "Model name" && python benchmarks/concurrency.py tests/verbs_8khz.wav --streams 1 4 8 12
+        working-directory: /tmp/t
+
+  publish:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [wheels, sdist, installed-wheel]
+    runs-on: ubuntu-24.04
+    environment:
+      name: pypi
+      url: https://pypi.org/p/livekit-plugins-tinyasr
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: dist-*
+          path: dist
+          merge-multiple: true
+      - uses: pypa/gh-action-pypi-publish@release/v1

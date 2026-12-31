@@ -1,0 +1,14 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+dist/
+wheelhouse/
+.venv/
+.pytest_cache/
+native/target/
+livekit/plugins/tinyasr/*.so
+livekit/plugins/tinyasr/*.dylib
+livekit/plugins/tinyasr/*.dll
+.DS_Store
+.vscode/
+.idea/

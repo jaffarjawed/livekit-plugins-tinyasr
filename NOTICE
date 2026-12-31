@@ -1,0 +1,16 @@
+livekit-plugins-tinyasr
+Copyright 2026 Jaffar Jawed. MIT License (LICENSE).
+
+This package contains tinyasr (https://github.com/dkaraush/tinyasr), licensed
+under the Apache License 2.0 (native/tinyasr/LICENSE). native/tinyasr holds its
+src and include folders unmodified, from commit
+c2e03f26442ab2e4b9e14c3919a85eede2f86d84. The only change is in its Cargo.toml:
+the readme line is removed because the file is not included.
+
+Not contained, downloaded on first use from
+https://huggingface.co/TelegramMessenger/TinyASR: the TinyASR models (Apache
+License 2.0) and Silero VAD (MIT License).
+
+tests/verbs_8khz.wav is one recording from Google's FLEURS dataset
+(https://huggingface.co/datasets/google/fleurs, CC BY 4.0), converted to
+telephone quality.

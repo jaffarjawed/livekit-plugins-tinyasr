@@ -1,0 +1,76 @@
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[project]
+name = "livekit-plugins-tinyasr"
+dynamic = ["version"]
+description = "Self-hosted TinyASR streaming speech-to-text for LiveKit Agents, on CPU"
+readme = "README.md"
+license = "MIT AND Apache-2.0"
+license-files = ["LICENSE", "NOTICE", "native/tinyasr/LICENSE"]
+authors = [{ name = "Jaffar Jawed" }]
+maintainers = [{ name = "Jaffar Jawed" }]
+requires-python = ">=3.10"
+keywords = [
+    "livekit",
+    "livekit-agents",
+    "speech-to-text",
+    "asr",
+    "stt",
+    "tinyasr",
+    "voice-agents",
+    "self-hosted",
+]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "Topic :: Multimedia :: Sound/Audio :: Speech",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Rust",
+]
+dependencies = [
+    # 1.8.10 has the manual_flush capability and speech_end_time.
+    "livekit-agents>=1.8.10,<2.0",
+    "huggingface-hub>=0.30",
+    "numpy>=1.26",
+]
+
+[project.urls]
+Homepage = "https://botcadence.com"
+Source = "https://github.com/jaffarjawed/livekit-plugins-tinyasr"
+Issues = "https://github.com/jaffarjawed/livekit-plugins-tinyasr/issues"
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "pytest-asyncio>=1.0,<2"]
+
+[tool.hatch.version]
+path = "livekit/plugins/tinyasr/version.py"
+
+[tool.hatch.build.targets.wheel]
+packages = ["livekit"]
+
+[tool.hatch.build.targets.wheel.hooks.custom]
+
+[tool.hatch.build.targets.sdist]
+include = [
+    "/livekit",
+    "/native",
+    "/tests",
+    "/examples",
+    "/hatch_build.py",
+    "/README.md",
+    "/LICENSE",
+    "/NOTICE",
+]
+exclude = ["/native/target", "*.so", "*.dylib", "*.dll"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+testpaths = ["tests"]
